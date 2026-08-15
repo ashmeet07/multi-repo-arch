@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ai-service
+description: Flask API that proxies prompts to a local Ollama model
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

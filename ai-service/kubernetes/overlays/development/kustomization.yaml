@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+namespace: ollama-development
+labels:
+  - pairs:
+      environment: development
+patches:
+  - target:
+      kind: Namespace
+      name: ollama-demo
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: ollama-development

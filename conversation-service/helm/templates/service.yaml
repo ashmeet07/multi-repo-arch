@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Service
+metadata: { name: conversation-service }
+spec:
+  type: {{ .Values.service.type }}
+  selector: { app.kubernetes.io/name: conversation-service }
+  ports: [{ name: http, port: {{ .Values.service.port }}, targetPort: http }]

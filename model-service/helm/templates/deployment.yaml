@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: model-service, labels: { app.kubernetes.io/name: model-service } }
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector: { matchLabels: { app.kubernetes.io/name: model-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: model-service } }
+    spec:
+      containers:
+        - name: model-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: {{ .Values.service.targetPort }} }]
+          env:
+            - { name: OLLAMA_BASE_URL, value: {{ .Values.ollama.baseUrl | quote }} }
+            - { name: OLLAMA_MODEL, value: {{ .Values.ollama.model | quote }} }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10, failureThreshold: 12 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}

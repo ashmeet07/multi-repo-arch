@@ -1,0 +1,119 @@
+{{- $labels := dict "app.kubernetes.io/part-of" "ollama-platform" -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: auth-secrets
+  labels: {{- toYaml $labels | nindent 4 }}
+type: Opaque
+stringData:
+  TOKEN_SECRET: {{ .Values.auth.tokenSecret | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: auth-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: {{ .Values.persistence.size }} } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: storage-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: {{ .Values.persistence.size }} } }
+{{- range $name, $image := .Values.images }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-service
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: {{ $name }}-service }
+  ports:
+    - name: http
+      port: {{ if eq $name "frontend" }}80{{ else }}8080{{ end }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-service
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: {{ $name }}-service }
+  template:
+    metadata:
+      labels:
+        {{- toYaml $labels | nindent 8 }}
+        app.kubernetes.io/name: {{ $name }}-service
+    spec:
+      {{- if or (eq $name "auth") (eq $name "storage") }}
+      securityContext:
+        fsGroup: 10001
+      {{- end }}
+      containers:
+        - name: {{ $name }}-service
+          image: {{ $image | quote }}
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: {{ if eq $name "frontend" }}80{{ else }}8080{{ end }}
+          {{- if ne $name "frontend" }}
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 10 }
+          {{- end }}
+          {{- if and (ne $name "frontend") (ne $name "model") }}
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+          {{- end }}
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          {{- if eq $name "auth" }}
+          env:
+            - name: TOKEN_SECRET
+              valueFrom: { secretKeyRef: { name: auth-secrets, key: TOKEN_SECRET } }
+            - name: DATABASE_PATH
+              value: /data/auth.db
+          volumeMounts: [{ name: data, mountPath: /data }]
+          {{- end }}
+          {{- if eq $name "storage" }}
+          env: [{ name: DATABASE_PATH, value: /data/conversations.db }]
+          volumeMounts: [{ name: data, mountPath: /data }]
+          {{- end }}
+          {{- if eq $name "model" }}
+          env:
+            - { name: OLLAMA_BASE_URL, value: {{ $.Values.ollama.baseUrl | quote }} }
+            - { name: OLLAMA_MODEL, value: {{ $.Values.ollama.model | quote }} }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 12
+          {{- end }}
+          {{- if eq $name "conversation" }}
+          env:
+            - { name: STORAGE_URL, value: http://storage-service:8080 }
+            - { name: MODEL_URL, value: http://model-service:8080 }
+          {{- end }}
+          {{- if eq $name "gateway" }}
+          env:
+            - { name: AUTH_URL, value: http://auth-service:8080 }
+            - { name: CONVERSATION_URL, value: http://conversation-service:8080 }
+            - { name: FRONTEND_ORIGIN, value: http://{{ $.Values.ingress.frontendHost }} }
+          {{- end }}
+      {{- if or (eq $name "auth") (eq $name "storage") }}
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: {{ $name }}-data }
+      {{- end }}
+{{- end }}

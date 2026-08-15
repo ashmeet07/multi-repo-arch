@@ -1,0 +1,31 @@
+replicaCount: 1
+
+image:
+  repository: ai-service
+  tag: local
+  pullPolicy: Never
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ai-service.local
+  path: /
+
+ollama:
+  # Docker Desktop Kubernetes: host.docker.internal. For minikube use host.minikube.internal.
+  baseUrl: http://host.docker.internal:11434
+  model: llama3.2
+  timeout: 120
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

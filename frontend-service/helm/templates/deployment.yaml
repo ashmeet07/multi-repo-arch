@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: frontend-service, labels: { app.kubernetes.io/name: frontend-service } }
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector: { matchLabels: { app.kubernetes.io/name: frontend-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: frontend-service } }
+    spec:
+      containers:
+        - name: frontend-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: {{ .Values.service.targetPort }} }]
+          readinessProbe: { httpGet: { path: /, port: http }, initialDelaySeconds: 3 }
+          livenessProbe: { httpGet: { path: /, port: http }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}

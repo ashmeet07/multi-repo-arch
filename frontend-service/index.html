@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Local Ollama Chat</title><style>body{font-family:system-ui;max-width:720px;margin:3rem auto;padding:0 1rem}input,textarea,button{width:100%;box-sizing:border-box;margin:.4rem 0;padding:.7rem}textarea{height:9rem}pre{white-space:pre-wrap;background:#f4f4f4;padding:1rem}</style></head>
+<body><h1>Local Ollama Chat</h1><input id="email" placeholder="email"><input id="password" type="password" placeholder="password (8+ chars)"><button onclick="authenticate('register')">Register</button><button onclick="authenticate('login')">Login</button><textarea id="prompt" placeholder="Ask your local model..."></textarea><button onclick="chat()">Send prompt</button><pre id="result">Sign in, then send a prompt.</pre><script>
+const gateway=location.hostname==='localhost'?'http://gateway.local':'http://gateway.local';let token='';
+async function authenticate(action){const r=await fetch(gateway+'/v1/auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.value,password:password.value})});const d=await r.json();if(d.access_token)token=d.access_token;result.textContent=JSON.stringify(d,null,2)}
+async function chat(){const r=await fetch(gateway+'/v1/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({prompt:prompt.value})});result.textContent=JSON.stringify(await r.json(),null,2)}
+</script></body></html>

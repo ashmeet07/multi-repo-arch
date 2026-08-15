@@ -1,0 +1,3 @@
+# The local cluster must provide an ingress controller. Docker Desktop and minikube
+# commonly expose it as the "nginx" class referenced by ingress.yaml.
+# No IngressClass is created here so this app does not replace cluster-level ingress configuration.

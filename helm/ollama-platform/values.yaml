@@ -1,0 +1,25 @@
+namespace: ollama-platform
+
+images:
+  frontend: frontend-service:local
+  gateway: gateway-service:local
+  auth: auth-service:local
+  conversation: conversation-service:local
+  storage: storage-service:local
+  model: model-service:local
+
+auth:
+  # Replace before sharing this deployment. In production, reference an external secret manager.
+  tokenSecret: local-development-secret-change-me
+
+ollama:
+  baseUrl: http://host.docker.internal:11434
+  model: llama3.2
+
+ingress:
+  className: nginx
+  frontendHost: frontend.local
+  gatewayHost: gateway.local
+
+persistence:
+  size: 1Gi

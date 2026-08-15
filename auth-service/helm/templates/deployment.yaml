@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Secret
+metadata: { name: auth-service-secrets }
+type: Opaque
+stringData: { TOKEN_SECRET: {{ .Values.tokenSecret | quote }} }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: auth-service-data }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: {{ .Values.persistence.size }} } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: auth-service, labels: { app.kubernetes.io/name: auth-service } }
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector: { matchLabels: { app.kubernetes.io/name: auth-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: auth-service } }
+    spec:
+      securityContext: { fsGroup: 10001 }
+      containers:
+        - name: auth-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: {{ .Values.service.targetPort }} }]
+          env:
+            - { name: DATABASE_PATH, value: /data/auth.db }
+            - name: TOKEN_SECRET
+              valueFrom: { secretKeyRef: { name: auth-service-secrets, key: TOKEN_SECRET } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: auth-service-data } }]

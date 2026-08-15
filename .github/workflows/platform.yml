@@ -1,0 +1,35 @@
+name: Test and deploy local Ollama platform
+
+on:
+  push:
+    branches: [main]
+    paths: ["auth-service/**", "conversation-service/**", "frontend-service/**", "gateway-service/**", "model-service/**", "storage-service/**", "helm/ollama-platform/**", "Makefile"]
+  pull_request:
+    paths: ["auth-service/**", "conversation-service/**", "frontend-service/**", "gateway-service/**", "model-service/**", "storage-service/**", "helm/ollama-platform/**", "Makefile"]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Validate Python services
+        run: |
+          for service in auth-service gateway-service conversation-service storage-service model-service; do
+            pip install -r "$service/requirements.txt"
+            python -m py_compile "$service/src/app.py"
+            docker build -t "$service:ci" "$service"
+          done
+          docker build -t frontend-service:ci frontend-service
+      - name: Validate Helm chart
+        uses: azure/setup-helm@v4
+      - run: helm lint helm/ollama-platform && helm template ollama-platform helm/ollama-platform > /dev/null
+
+  deploy-local:
+    if: github.event_name == 'push'
+    needs: test-and-build
+    runs-on: [self-hosted, local-kubernetes]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make deploy

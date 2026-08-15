@@ -1,0 +1,7 @@
+replicaCount: 1
+image: { repository: frontend-service, tag: local, pullPolicy: Never }
+service: { type: ClusterIP, port: 80, targetPort: 80 }
+ingress: { enabled: true, className: nginx, host: frontend.local, path: / }
+resources:
+  requests: { cpu: 50m, memory: 32Mi }
+  limits: { cpu: 200m, memory: 128Mi }

@@ -1,0 +1,10 @@
+replicaCount: 1
+image: { repository: gateway-service, tag: local, pullPolicy: Never }
+service: { type: ClusterIP, port: 8080, targetPort: 8080 }
+ingress: { enabled: true, className: nginx, host: gateway.local, path: / }
+authUrl: http://auth-service:8080
+conversationUrl: http://conversation-service:8080
+frontendOrigin: http://frontend.local
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: 500m, memory: 512Mi }

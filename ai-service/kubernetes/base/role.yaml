@@ -1,0 +1,9 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ai-service
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [ai-service-config]
+    verbs: [get]

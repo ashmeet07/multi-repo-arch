@@ -1,0 +1,1 @@
+{{- /* Storage is internal; expose it through gateway-service only. */ -}}

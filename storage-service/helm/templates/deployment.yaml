@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: storage-service, labels: { app.kubernetes.io/name: storage-service } }
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector: { matchLabels: { app.kubernetes.io/name: storage-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: storage-service } }
+    spec:
+      securityContext: { fsGroup: 10001 }
+      containers:
+        - name: storage-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: {{ .Values.service.targetPort }} }]
+          env: [{ name: DATABASE_PATH, value: /data/conversations.db }]
+          volumeMounts: [{ name: data, mountPath: /data }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: storage-service-data } }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: storage-service-data }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: {{ .Values.persistence.size }} } }
